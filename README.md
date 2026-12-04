@@ -54,6 +54,34 @@ php artisan db:seed
 
 Create regular and administrator accounts through the application registration flow. Do not store administrator passwords or secrets in source code or seeders.
 
+### Import Google Books
+
+The safe bulk importer searches curated technology and literature subjects and stores real book records in the existing authors, categories, and books tables.
+
+Preview the import without writing records:
+
+```powershell
+php artisan books:import-google --limit=500 --per-query=40 --dry-run
+```
+
+Run the real import:
+
+```powershell
+php artisan books:import-google --limit=500 --per-query=40
+```
+
+An optional API key can be set in `.env`:
+
+```text
+GOOGLE_BOOKS_API_KEY=
+GOOGLE_BOOKS_TIMEOUT=15
+GOOGLE_BOOKS_RETRIES=3
+GOOGLE_BOOKS_RETRY_DELAY_MS=500
+GOOGLE_BOOKS_REQUEST_DELAY_MS=250
+```
+
+The importer does not overwrite existing books. It prevents duplicates by Google volume ID and ISBN.
+
 ## Testing
 
 Tests use an isolated in-memory SQLite database configured in `phpunit.xml`.

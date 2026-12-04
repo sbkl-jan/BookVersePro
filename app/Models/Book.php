@@ -12,6 +12,7 @@ class Book extends Model
     protected $fillable = [
         'title',
         'slug',
+        'google_books_volume_id',
         'isbn',
         'description',
         'author_id',
@@ -19,6 +20,7 @@ class Book extends Model
         'published_at',
         'publisher',
         'pages',
+        'language',
         'cover_image',
         'is_active',
     ];
