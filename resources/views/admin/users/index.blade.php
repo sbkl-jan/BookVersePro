@@ -203,6 +203,10 @@
                             @else
                                 <span style="color:#64748b;">Protected</span>
                             @endif
+                            <a href="{{ route('admin.users.show', $user) }}"
+                               style="display:inline-block;margin-top:8px;">
+                                View Details
+                            </a>
                         </td>
                     </tr>
 

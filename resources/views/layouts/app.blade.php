@@ -95,6 +95,9 @@
                 <a href="{{ route('reading-list.index') }}">My Reading List</a>
                 <a href="{{ route('favorites.index') }}">Favorites</a>
                 <a href="{{ route('profile.edit') }}">Profile</a>
+                @if(auth()->user()->is_admin)
+                    <a href="{{ route('admin.dashboard') }}">Admin</a>
+                @endif
                 <span>{{ auth()->user()->name }}</span>
 
                 <form method="POST" action="{{ route('logout') }}">

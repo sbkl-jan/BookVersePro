@@ -75,7 +75,7 @@ Route::middleware(['auth', 'admin'])
         Route::get('/dashboard', [AdminController::class, 'index'])
             ->name('dashboard');
 
-        Route::resource('books', AdminBookController::class);
+        Route::resource('books', AdminBookController::class)->except(['show']);
 
         Route::get('/reviews', [AdminReviewController::class, 'index'])
             ->name('reviews.index');
@@ -98,6 +98,6 @@ Route::middleware(['auth', 'admin'])
         Route::get('/users/{user}', [AdminUserController::class, 'show'])
             ->name('users.show');
 
-        Route::resource('categories', AdminCategoryController::class);
+        Route::resource('categories', AdminCategoryController::class)->except(['show']);
 
     });

@@ -44,6 +44,16 @@ php artisan serve
 
 Open `http://127.0.0.1:8000`.
 
+## Sample Data
+
+Populate the development database with categories, authors, and sample books:
+
+```powershell
+php artisan db:seed
+```
+
+Create regular and administrator accounts through the application registration flow. Do not store administrator passwords or secrets in source code or seeders.
+
 ## Testing
 
 Tests use an isolated in-memory SQLite database configured in `phpunit.xml`.
@@ -64,3 +74,20 @@ php artisan test
 8. Ensure `storage` and `bootstrap/cache` are writable by the web server.
 
 Never commit `.env`, credentials, private keys, database dumps, or uploaded media.
+
+## GitHub Setup
+
+Create a repository on GitHub, then configure the existing local repository:
+
+```powershell
+git remote -v
+git remote add origin https://github.com/<username>/<repository>.git
+git branch -M main
+git push -u origin main
+```
+
+If `origin` already exists, update it:
+
+```powershell
+git remote set-url origin https://github.com/<username>/<repository>.git
+```
