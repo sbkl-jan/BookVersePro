@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Models\Book;
@@ -21,17 +22,36 @@ class ReadingListController extends Controller
     // Add a book to the reading list
     public function store(Request $request, Book $book)
     {
+        abort_unless($book->is_active, 404);
+
         $validated = $request->validate([
             'status' => [
                 'required',
-                'in:want_to_read,currently_reading,completed'
+                'in:want_to_read,currently_reading,completed',
             ],
         ]);
 
+        $pivotData = [
+            'status' => $validated['status'],
+            'total_pages' => $book->pages,
+        ];
+
+        if ($validated['status'] === 'want_to_read') {
+            $pivotData['current_page'] = 0;
+            $pivotData['started_at'] = null;
+            $pivotData['completed_at'] = null;
+        } elseif ($validated['status'] === 'currently_reading') {
+            $pivotData['started_at'] = now()->toDateString();
+            $pivotData['completed_at'] = null;
+        }
+
+        if ($validated['status'] === 'completed' && $book->pages) {
+            $pivotData['current_page'] = $book->pages;
+            $pivotData['completed_at'] = now()->toDateString();
+        }
+
         auth()->user()->readingList()->syncWithoutDetaching([
-            $book->id => [
-                'status' => $validated['status'],
-            ],
+            $book->id => $pivotData,
         ]);
 
         return redirect()
@@ -42,19 +62,29 @@ class ReadingListController extends Controller
     // Update reading progress
     public function updateProgress(Request $request, Book $book)
     {
+        abort_unless($book->is_active, 404);
+
         $validated = $request->validate([
             'current_page' => ['required', 'integer', 'min:0'],
             'total_pages' => ['required', 'integer', 'min:1'],
             'status' => [
                 'required',
-                'in:want_to_read,currently_reading,completed'
+                'in:want_to_read,currently_reading,completed',
             ],
         ]);
 
         if ($validated['current_page'] > $validated['total_pages']) {
             return back()
                 ->withErrors([
-                    'current_page' => 'Current page cannot exceed total pages.'
+                    'current_page' => 'Current page cannot exceed total pages.',
+                ])
+                ->withInput();
+        }
+
+        if ($book->pages && $validated['total_pages'] !== $book->pages) {
+            return back()
+                ->withErrors([
+                    'total_pages' => "Total pages must match this book's published page count ({$book->pages}).",
                 ])
                 ->withInput();
         }
@@ -75,12 +105,18 @@ class ReadingListController extends Controller
             'status' => $validated['status'],
         ];
 
-        if ($validated['status'] === 'currently_reading') {
+        if ($validated['status'] === 'want_to_read') {
+            $pivotData['current_page'] = 0;
+            $pivotData['started_at'] = null;
+            $pivotData['completed_at'] = null;
+        } elseif ($validated['status'] === 'currently_reading') {
             $pivotData['started_at'] = now()->toDateString();
+            $pivotData['completed_at'] = null;
         }
 
         if ($validated['status'] === 'completed') {
-            $pivotData['current_page'] = $validated['total_pages'];
+            $pivotData['current_page'] = $book->pages ?: $validated['total_pages'];
+            $pivotData['total_pages'] = $book->pages ?: $validated['total_pages'];
             $pivotData['completed_at'] = now()->toDateString();
         }
 
@@ -95,5 +131,4 @@ class ReadingListController extends Controller
 
         return back()->with('success', 'Book removed from your reading list.');
     }
-
 }

@@ -88,6 +88,26 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_suspending_user_invalidates_existing_authenticated_session(): void
+    {
+        $user = User::factory()->create([
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        $user->update(['status' => 'suspended']);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_administrator_cannot_be_suspended_or_suspend_self(): void
     {
         $admin = User::factory()->create([

@@ -1,17 +1,17 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ReadingListController;
-use App\Http\Controllers\ReviewController;
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminBookController;
+use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminReviewController;
 use App\Http\Controllers\AdminUserController;
-use App\Http\Controllers\AdminCategoryController;
-use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReadingListController;
+use App\Http\Controllers\ReviewController;
+use Illuminate\Support\Facades\Route;
 
 // Public homepage
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -30,13 +30,19 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
-        
+
 });
 
 // Authenticated user routes
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active-user'])->group(function () {
     Route::get('/dashboard', function () {
-        return view('dashboard');
+        $user = auth()->user();
+
+        return view('dashboard', [
+            'readingCount' => $user->readingList()->count(),
+            'favoriteCount' => $user->favoriteBooks()->count(),
+            'reviewCount' => $user->reviews()->count(),
+        ]);
     })->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])
@@ -55,17 +61,15 @@ Route::middleware('auth')->group(function () {
     Route::delete('/books/{book}/favorite', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
 
     Route::post('/books/{book}/reviews', [ReviewController::class, 'store'])
-    ->name('reviews.store');
+        ->name('reviews.store');
 
     Route::put('/reviews/{review}', [ReviewController::class, 'update'])
         ->name('reviews.update');
 
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])
         ->name('reviews.destroy');
-        
-    
-});
 
+});
 
 Route::middleware(['auth', 'admin'])
     ->prefix('admin')
@@ -85,7 +89,7 @@ Route::middleware(['auth', 'admin'])
 
         Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])
             ->name('reviews.destroy');
-        
+
         Route::get('/users', [AdminUserController::class, 'index'])
             ->name('users.index');
 
@@ -94,7 +98,7 @@ Route::middleware(['auth', 'admin'])
 
         Route::patch('/users/{user}/activate', [AdminUserController::class, 'activate'])
             ->name('users.activate');
-        
+
         Route::get('/users/{user}', [AdminUserController::class, 'show'])
             ->name('users.show');
 

@@ -20,16 +20,16 @@ class EndToEndWorkflowTest extends TestCase
     {
         $author = Author::create([
             'name' => $overrides['author'] ?? 'Robert C. Martin',
-            'slug' => 'author-' . uniqid(),
+            'slug' => 'author-'.uniqid(),
         ]);
         $category = Category::create([
             'name' => $overrides['category'] ?? 'Programming',
-            'slug' => 'category-' . uniqid(),
+            'slug' => 'category-'.uniqid(),
         ]);
 
         return Book::create(array_merge([
             'title' => 'Clean Code',
-            'slug' => 'clean-code-' . uniqid(),
+            'slug' => 'clean-code-'.uniqid(),
             'isbn' => '9780132350884',
             'description' => 'A practical guide to writing maintainable code.',
             'author_id' => $author->id,
@@ -126,6 +126,14 @@ class EndToEndWorkflowTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('reading-progress.update', $book), [
+                'current_page' => 100,
+                'total_pages' => 300,
+                'status' => 'currently_reading',
+            ])
+            ->assertSessionHasErrors('total_pages');
+
+        $this->actingAs($user)
+            ->put(route('reading-progress.update', $book), [
                 'current_page' => 464,
                 'total_pages' => 464,
                 'status' => 'completed',
@@ -147,6 +155,27 @@ class EndToEndWorkflowTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(1, $user->favoriteRecords()->where('book_id', $book->id)->count());
+    }
+
+    public function test_inactive_books_cannot_be_added_to_reading_list_favorites_or_reviews(): void
+    {
+        $book = $this->makeBook(['is_active' => false]);
+        $user = User::factory()->create(['status' => 'active']);
+
+        $this->actingAs($user)
+            ->post(route('reading-list.store', $book), ['status' => 'want_to_read'])
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->post(route('favorites.store', $book))
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->post(route('reviews.store', $book), [
+                'rating' => 5,
+                'comment' => 'This inactive book should not accept reviews.',
+            ])
+            ->assertNotFound();
     }
 
     public function test_review_create_edit_delete_and_moderation_workflows(): void

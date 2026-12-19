@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use App\Models\User;
-use App\Models\Review;
 use App\Models\Category;
+use App\Models\Review;
+use App\Models\User;
 
 class AdminController extends Controller
 {
@@ -26,7 +26,7 @@ class AdminController extends Controller
 
         $totalCategories = Category::count();
 
-        $recentBooks = Book::latest()->take(5)->get();
+        $recentBooks = Book::with(['author', 'category'])->latest()->take(5)->get();
         $recentUsers = User::latest()->take(5)->get();
 
         $recentReviews = Review::with(['user', 'book'])

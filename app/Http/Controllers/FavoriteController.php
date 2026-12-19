@@ -20,6 +20,8 @@ class FavoriteController extends Controller
 
     public function store(Request $request, Book $book)
     {
+        abort_unless($book->is_active, 404);
+
         $request->user()->favoriteBooks()->syncWithoutDetaching([$book->id]);
 
         return back()->with('success', 'Book added to favorites.');

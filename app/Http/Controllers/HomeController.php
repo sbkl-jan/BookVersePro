@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\Category;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
-   
     public function index(Request $request)
     {
         $query = Book::with(['author', 'category'])
@@ -19,9 +19,9 @@ class HomeController extends Controller
 
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                ->orWhereHas('author', function ($authorQuery) use ($search) {
-                    $authorQuery->where('name', 'like', "%{$search}%");
-                });
+                    ->orWhereHas('author', function ($authorQuery) use ($search) {
+                        $authorQuery->where('name', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -32,6 +32,9 @@ class HomeController extends Controller
 
         // Sort books
         $sort = $request->input('sort', 'newest');
+        if (! in_array($sort, ['newest', 'oldest'], true)) {
+            $sort = 'newest';
+        }
 
         if ($sort === 'oldest') {
             $query->oldest();
@@ -41,12 +44,11 @@ class HomeController extends Controller
 
         $books = $query->paginate(12)->withQueryString();
 
-        $categories = \App\Models\Category::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get();
 
         return view('home', compact('books', 'categories'));
     }
 
-    
     public function show(string $slug)
     {
         $book = Book::with([
@@ -56,11 +58,11 @@ class HomeController extends Controller
                 $query->where('is_approved', true)
                     ->with('user')
                     ->latest();
-            }
+            },
         ])
-        ->where('is_active', true)
-        ->where('slug', $slug)
-        ->firstOrFail();
+            ->where('is_active', true)
+            ->where('slug', $slug)
+            ->firstOrFail();
 
         $myReview = auth()->check()
             ? $book->reviews()->where('user_id', auth()->id())->first()
@@ -74,5 +76,4 @@ class HomeController extends Controller
             'averageRating'
         ));
     }
-
 }

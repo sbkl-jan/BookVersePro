@@ -10,6 +10,8 @@ class ReviewController extends Controller
 {
     public function store(Request $request, Book $book)
     {
+        abort_unless($book->is_active, 404);
+
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['required', 'string', 'min:10', 'max:2000'],
